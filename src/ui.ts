@@ -1,6 +1,7 @@
 import { waterSSR } from './waterline'
 import { isMobile } from './device'
 import { floorPresets, type FloorId } from './navMesh'
+import type { FpsHudState } from './fpsGame'
 
 const messages={
   ko:{
@@ -62,6 +63,25 @@ export function stationUI(startInFuture:boolean){
   const toggleMapBtn=document.getElementById('toggleMap')!
   const closeMapBtn=document.getElementById('closeMap')!
   const floorButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-floor]'))
+  const fpsHud=document.getElementById('fpsHud')!
+  const crosshair=document.getElementById('crosshair')!
+  const hitMark=document.getElementById('hitMark')!
+  const damageVignette=document.getElementById('damageVignette')!
+  const fpsHpBar=document.getElementById('fpsHpBar')!
+  const fpsHpVal=document.getElementById('fpsHpVal')!
+  const fpsWave=document.getElementById('fpsWave')!
+  const fpsEnemies=document.getElementById('fpsEnemies')!
+  const fpsKills=document.getElementById('fpsKills')!
+  const fpsScore=document.getElementById('fpsScore')!
+  const fpsWeaponName=document.getElementById('fpsWeaponName')!
+  const fpsAmmo=document.getElementById('fpsAmmo')!
+  const fpsReserve=document.getElementById('fpsReserve')!
+  const fpsReloadTag=document.getElementById('fpsReloadTag')!
+  const fpsKillFeed=document.getElementById('fpsKillFeed')!
+  const fpsGameOver=document.getElementById('fpsGameOver')!
+  const fpsRestartBtn=document.getElementById('fpsRestartBtn')!
+  const fpsToggleBtn=document.getElementById('fpsToggleBtn')!
+  const weaponBtns=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-weapon]'))
 
   let text=messages.ko
   let age=startInFuture?1:0, future=startInFuture, finish=0
@@ -70,6 +90,9 @@ export function stationUI(startInFuture:boolean){
   let peekTimer=0
   let onPerfToggle:(()=>boolean)|undefined
   let onFloorSelect:((floor:FloorId)=>void)|undefined
+  let onToggleCombat:(()=>void)|undefined
+  let onRestartCombat:(()=>void)|undefined
+  let onSwitchWeapon:((index:0|1)=>void)|undefined
   let currentFloor:FloorId='1F'
   const travelKey='sindorim.travelUsed'
   let travelUsed=false
@@ -114,6 +137,14 @@ export function stationUI(startInFuture:boolean){
   }
   toggleMapBtn.onclick=toggleMap
   closeMapBtn.onclick=closeMap
+  fpsRestartBtn.onclick=()=>onRestartCombat?.()
+  fpsToggleBtn.onclick=()=>onToggleCombat?.()
+  for(const wb of weaponBtns){
+    wb.onclick=()=>{
+      const idx=Number(wb.dataset.weapon) as 0|1
+      onSwitchWeapon?.(idx)
+    }
+  }
   mapModal.addEventListener('click',e=>{
     if(e.target===mapModal)closeMap()
   })
@@ -161,6 +192,41 @@ export function stationUI(startInFuture:boolean){
     },
     bindFloorSelect(handler:(floor:FloorId)=>void){
       onFloorSelect=handler
+    },
+    bindFpsActions(toggle:()=>void,restart:()=>void,switchWeapon:(i:0|1)=>void){
+      onToggleCombat=toggle
+      onRestartCombat=restart
+      onSwitchWeapon=switchWeapon
+    },
+    updateFpsHud(s:FpsHudState){
+      const show=s.active && document.body.classList.contains('fps')
+      fpsHud.hidden=!show
+      fpsToggleBtn.setAttribute('aria-pressed',String(s.active))
+      if(!show)return
+      crosshair.style.setProperty('--spread',`${s.spread.toFixed(1)}px`)
+      crosshair.classList.toggle('ads',s.ads)
+      hitMark.style.opacity=s.hitMarker>0.02?String(Math.min(1,s.hitMarker)): '0'
+      hitMark.classList.toggle('crit',s.headshot)
+      damageVignette.style.opacity=s.damageFlash>0.01?String(Math.min(.85,s.damageFlash)): '0'
+      const hpPct=Math.max(0,Math.min(100,(s.hp/Math.max(1,s.maxHp))*100))
+      fpsHpBar.style.width=`${hpPct.toFixed(1)}%`
+      fpsHpBar.classList.toggle('low',hpPct<35)
+      fpsHpVal.textContent=String(Math.ceil(s.hp))
+      fpsWave.textContent=`WAVE ${s.wave}`
+      fpsEnemies.textContent=String(s.enemiesAlive)
+      fpsKills.textContent=String(s.kills)
+      fpsScore.textContent=String(s.score)
+      fpsWeaponName.textContent=s.weaponName
+      fpsAmmo.textContent=String(s.ammo)
+      fpsAmmo.classList.toggle('low',s.ammo<=Math.ceil(s.magSize*0.25))
+      fpsReserve.textContent=`/ ${s.reserve}`
+      fpsReloadTag.hidden=!s.reloading
+      fpsKillFeed.textContent=s.killFeed
+      fpsKillFeed.hidden=!s.killFeed
+      fpsGameOver.hidden=!s.gameOver
+      for(const wb of weaponBtns){
+        wb.setAttribute('aria-pressed',String(Number(wb.dataset.weapon)===s.weaponIndex))
+      }
     },
     isMapOpen,
     closeMap,

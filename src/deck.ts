@@ -1,3 +1,4 @@
+import { registerBoxCollider } from './navMesh'
 import * as T from 'three'
 import { ball, block, box, label, paint, random, rod } from './parts'
 import { concrete, paving } from './surface'
@@ -8,7 +9,6 @@ const black=paint(0x242728)
 const oxide=paint(0x4e463c,.84,.21)
 const caution=paint(0xe9b229,.61,.08)
 const korail=paint(0x0052a4,.52,.1)
-const tread=paint(0x8a8b86,.78,.05)
 const riser=paint(0x6f716d,.82,.04)
 const stringer=paint(0xb9bcb8,.6,.12)
 const tau=Math.PI*2
@@ -151,6 +151,7 @@ function markings(root:T.Group) {
 // Concrete flight with yellow and black nosings, twin steel handrails on
 // each side, a centre rail, and a guard around the opening in the platform.
 function stairwell(root:T.Group,mouth:number,dir:number) {
+  const tread=concrete('concrete_floor_worn_001',0xc1c1ba,.71,.56)
   const steps=30, going=wellRun/steps, rise=drop/steps
   const at=(d:number)=>mouth+dir*d
   const fall=(d:number)=>-drop*d/wellRun
@@ -162,7 +163,8 @@ function stairwell(root:T.Group,mouth:number,dir:number) {
     const lip=z+dir*(going/2-.035)
     box(root,steel,0,y+.002,lip-dir*.03,2*wellHalf-.02,.008,.05)
     box(root,caution,0,y+.004,lip,2*wellHalf-.02,.01,.045)
-    box(root,black,0,y+.003,lip-dir*.06,2*wellHalf-.02,.007,.02)
+    for(const offset of [.045,.062,.079])
+      box(root,black,0,y+.007,lip-dir*offset,2*wellHalf-.02,.004,.007)
     for(const s of [-1,1]) {
       // Stringer and solid balustrade follow the pitch below platform level.
       const top=Math.min(-.02,y+1.02), bottom=y-.56
@@ -191,8 +193,10 @@ function stairwell(root:T.Group,mouth:number,dir:number) {
       rod(root,steel,hx,y+.62,at(d),hx+s*.09,y+.62,at(d),.014)
       rod(root,steel,hx,y+.9,at(d),hx+s*.09,y+.9,at(d),.014)
     }
+    registerBoxCollider(x-.05,x+.05,-drop,1.12,mouth,at(wellRun+.15))
     block(x,at(wellRun/2+.05),.06,wellRun-.1,1.12)
   }
+  registerBoxCollider(-.027,.027,-drop,.93,at(.6),at(wellRun))
   // Centre rail on slender posts splits the up and down streams.
   rod(root,steel,0,.9,at(.6),0,fall(wellRun)+.9,at(wellRun),.026,12)
   rod(root,steel,0,0,at(.6),0,.9,at(.6),.026,12)
@@ -213,6 +217,7 @@ function stairwell(root:T.Group,mouth:number,dir:number) {
 }
 
 function ends(root:T.Group) {
+  for(const z of [-53.7,53.7])registerBoxCollider(-4,4,0,1.6,z-.075,z+.075)
   const stop=label(512,256,c=>{
     c.fillStyle='#e8e6d9'
     c.fillRect(0,0,512,256)

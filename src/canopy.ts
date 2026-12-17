@@ -1,3 +1,4 @@
+import { registerBoxCollider } from './navMesh'
 import * as T from 'three'
 import { block, box, label, paint, random, rod, slab } from './parts'
 import { concrete, paving } from './surface'
@@ -167,6 +168,7 @@ function psdHeader(parent:T.Object3D,x:number,side:number,eaveX:number,eaveY:num
 }
 
 export function buildCanopy(root:T.Group) {
+  for(const x of [-3.88,3.88])registerBoxCollider(x-.065,x+.065,0,3.3,-54,54)
   const roofing=roofingSheet()
   const fire=label(192,340,c=>{
     c.fillStyle='#c8261b'
@@ -186,6 +188,7 @@ export function buildCanopy(root:T.Group) {
   })
   columnRows.forEach((z,i)=>{
     // The collision footprint covers the column and its extinguisher cabinet.
+    registerBoxCollider(-.28,.28,0,3.5,z-.4,z+.28)
     block(0,z-.06,.5,.64)
     column(root,z,i%2===0?fire:undefined)
     truss(root,z,4.12,false)

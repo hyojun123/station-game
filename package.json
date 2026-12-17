@@ -19,12 +19,12 @@
     "@pixiv/three-vrm": "^3.6.1",
     "gputex": "^0.16.0",
     "ktx-parse": "1.1.0",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
     "@types/three": "0.187.0",
     "playwright-core": "1.65.2",
-    "three-mesh-bvh": "^0.10.1",
     "typescript": "5.9.3",
     "vite": "8.4.1"
   }

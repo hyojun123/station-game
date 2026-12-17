@@ -143,6 +143,52 @@
     .touch-btn{width:42px;height:42px;border-radius:50%;justify-content:center;background:#101713cc;border:1px solid #ffffff34;color:#f6f3ed;font-size:11px;font-weight:600;letter-spacing:.02em;backdrop-filter:blur(10px);box-shadow:0 2px 14px #0004;touch-action:manipulation;padding:0}
     .touch-btn[aria-pressed=true]{background:#ffce91;color:#22170e;border-color:#ffce91}
     .touch-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    #fpsToggleBtn{padding:4px 8px;border-radius:4px;background:#b91c1c;border:1px solid #fca5a580;color:#fff;font-weight:700;font-size:11px;cursor:pointer}
+    #fpsToggleBtn[aria-pressed=false]{background:#334155;border-color:#94a3b850;color:#cbd5e1}
+    #fpsHud{position:fixed;inset:0;pointer-events:none;z-index:4}
+    #fpsHud[hidden]{display:none}
+    #damageVignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at center,transparent 52%,#dc262699 100%);transition:opacity .08s linear}
+    #crosshair{position:fixed;left:50%;top:50%;width:0;height:0;opacity:.9;transition:opacity .12s}
+    #crosshair.ads{opacity:.18}
+    #crosshair span{position:absolute;background:#f8fafc;box-shadow:0 0 3px #000b}
+    #crosshair .ch-t{width:2px;height:9px;left:-1px;bottom:calc(4px + var(--spread,6px))}
+    #crosshair .ch-b{width:2px;height:9px;left:-1px;top:calc(4px + var(--spread,6px))}
+    #crosshair .ch-l{height:2px;width:9px;top:-1px;right:calc(4px + var(--spread,6px))}
+    #crosshair .ch-r{height:2px;width:9px;top:-1px;left:calc(4px + var(--spread,6px))}
+    #crosshair .ch-dot{width:2px;height:2px;left:-1px;top:-1px;border-radius:50%;background:#4ade80}
+    #hitMark{position:fixed;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+    #hitMark:before,#hitMark:after{content:'';position:absolute;left:11px;top:2px;width:2px;height:20px;background:#ffffff;box-shadow:0 0 4px #000}
+    #hitMark:before{transform:rotate(45deg)}
+    #hitMark:after{transform:rotate(-45deg)}
+    #hitMark.crit:before,#hitMark.crit:after{background:#f97316;box-shadow:0 0 8px #ef4444}
+    #fpsKillFeed{position:fixed;top:76px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:6px;background:#0f172ad8;border:1px solid #38bdf866;color:#f8fafc;font:700 13px "Malgun Gothic",sans-serif;letter-spacing:.04em;box-shadow:0 4px 16px #0006}
+    #fpsKillFeed[hidden]{display:none}
+    .fps-bottom-left{position:fixed;left:22px;bottom:84px;background:#0c131ecc;border:1px solid #ffffff28;border-radius:8px;padding:10px 14px;backdrop-filter:blur(10px);min-width:210px;display:flex;flex-direction:column;gap:7px}
+    .fps-hp-row{display:flex;align-items:center;justify-content:space-between;font:800 13px Arial;color:#e2e8f0}
+    .fps-hp-track{width:100%;height:7px;border-radius:4px;background:#1e293b;overflow:hidden}
+    #fpsHpBar{height:100%;width:100%;background:linear-gradient(90deg,#10b981,#4ade80);transition:width .12s}
+    #fpsHpBar.low{background:linear-gradient(90deg,#dc2626,#f97316)}
+    .fps-stats-row{display:flex;gap:12px;font:700 11px "Malgun Gothic",Arial,sans-serif;color:#cbd5e1}
+    .fps-stats-row b{color:#38bdf8;font-family:Consolas,monospace}
+    .fps-bottom-right{position:fixed;right:22px;bottom:84px;background:#0c131ecc;border:1px solid #ffffff28;border-radius:8px;padding:10px 14px;backdrop-filter:blur(10px);min-width:190px;text-align:right;display:flex;flex-direction:column;gap:6px}
+    .fps-weapon-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    #fpsWeaponName{font:800 13px "Malgun Gothic",Arial,sans-serif;color:#f8fafc}
+    .fps-weapon-pills{display:flex;gap:4px;pointer-events:auto}
+    .fps-wpn-btn{padding:2px 6px;border-radius:4px;background:#ffffff14;border:1px solid #ffffff24;color:#cbd5e1;font:700 10px Arial}
+    .fps-wpn-btn[aria-pressed=true]{background:#0052A4;border-color:#93c5fd;color:#fff}
+    .fps-ammo-row{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-family:Consolas,monospace}
+    #fpsAmmo{font-size:30px;font-weight:800;line-height:1;color:#fff}
+    #fpsAmmo.low{color:#f87171}
+    #fpsReserve{font-size:14px;color:#94a3b8}
+    #fpsReloadTag{font:700 11px "Malgun Gothic",sans-serif;color:#fbbf24;letter-spacing:.05em}
+    #fpsReloadTag[hidden]{display:none}
+    #fpsGameOver{position:fixed;inset:0;display:grid;place-items:center;background:#090d16cc;backdrop-filter:blur(6px);pointer-events:auto;z-index:15}
+    #fpsGameOver[hidden]{display:none}
+    .fps-over-card{background:#111827;border:1px solid #ef444480;border-radius:12px;padding:24px 32px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px #000a}
+    .fps-over-card h2{margin:0;color:#f87171;font-size:24px}
+    .fps-over-card p{margin:0;color:#cbd5e1;font-size:13px}
+    #fpsRestartBtn{justify-content:center;padding:9px 18px;border-radius:6px;background:#ef4444;color:#fff;font-weight:700;font-size:14px}
+    #fpsRestartBtn:hover{background:#dc2626}
   </style>
 </head>
 <body class="help fps">
@@ -169,13 +215,14 @@
       </div>
     </div>
     <div class="floor-pills">
-      <button class="floor-pill" data-floor="3F" title="Key 1">3F</button>
-      <button class="floor-pill" data-floor="2F" title="Key 2">2F</button>
-      <button class="floor-pill" data-floor="1F" aria-pressed="true" title="Key 3">1F</button>
-      <button class="floor-pill" data-floor="B1" title="Key 4">B1</button>
-      <button class="floor-pill" data-floor="B2" title="Key 5">B2</button>
-      <button class="floor-pill" data-floor="B3" title="Key 6">B3</button>
+      <button class="floor-pill" data-floor="3F" title="F1">3F</button>
+      <button class="floor-pill" data-floor="2F" title="F2">2F</button>
+      <button class="floor-pill" data-floor="1F" aria-pressed="true" title="F3">1F</button>
+      <button class="floor-pill" data-floor="B1" title="F4">B1</button>
+      <button class="floor-pill" data-floor="B2" title="F5">B2</button>
+      <button class="floor-pill" data-floor="B3" title="F6">B3</button>
       <button id="toggleMap" type="button" aria-keyshortcuts="G"><kbd>G</kbd><span lang="ko">안내도</span><span lang="en">Map</span></button>
+      <button id="fpsToggleBtn" type="button" aria-pressed="true" aria-keyshortcuts="B"><kbd>B</kbd><span lang="ko">FPS 전투</span><span lang="en">FPS</span></button>
     </div>
   </div>
   <div id="perf" aria-hidden="true">
@@ -236,15 +283,52 @@
     </span>
     <span class="onAir mouseHint"><i></i><span lang="ko">드래그 회전 · 더블클릭 정면</span><span lang="en">Drag to orbit · Double-click for front</span></span>
     <span><kbd>WASD</kbd><span lang="ko">이동</span><span lang="en">Move</span></span>
+    <span class="fpsOnly"><kbd>LMB/RMB</kbd><span lang="ko">사격·정조준</span><span lang="en">Fire·ADS</span></span>
+    <span class="fpsOnly"><kbd>R</kbd><span lang="ko">재장전</span><span lang="en">Reload</span></span>
+    <span class="fpsOnly"><kbd>1·2·Q</kbd><span lang="ko">무기 교체</span><span lang="en">Weapons</span></span>
+    <span class="fpsOnly"><kbd>B</kbd><span lang="ko">전투 ON/OFF</span><span lang="en">Combat</span></span>
     <span><kbd>Shift</kbd><span lang="ko">달리기</span><span lang="en">Run</span></span>
-    <span class="walkOnly"><kbd>1-6</kbd><span lang="ko">층 이동</span><span lang="en">Floors</span></span>
+    <span class="walkOnly"><kbd>F1-F6</kbd><span lang="ko">층 이동</span><span lang="en">Floors</span></span>
     <span><kbd>G</kbd><span lang="ko">안내도</span><span lang="en">Map</span></span>
     <span class="walkOnly"><kbd>C</kbd><span lang="ko">앉기</span><span lang="en">Crouch</span></span>
     <span class="zoomHint"><kbd lang="ko">휠</kbd><kbd lang="en">Wheel</kbd><span lang="ko">줌</span><span lang="en">Zoom</span></span>
-    <span class="walkOnly"><kbd>R</kbd><span lang="ko">초기화</span><span lang="en">Restart</span></span>
     <span><kbd>M</kbd><span lang="ko">음소거</span><span lang="en">Mute</span></span>
     <button id="toggleStats" aria-controls="perf" aria-keyshortcuts="P"><kbd>P</kbd><span lang="ko">성능·화질</span><span lang="en">Stats</span></button>
     <span><kbd>H</kbd><span lang="ko">도움말</span><span lang="en">Controls</span></span>
+  </div>
+  <div id="fpsHud" aria-live="off">
+    <div id="damageVignette"></div>
+    <div id="crosshair"><span class="ch-t"></span><span class="ch-b"></span><span class="ch-l"></span><span class="ch-r"></span><span class="ch-dot"></span></div>
+    <div id="hitMark"></div>
+    <div id="fpsKillFeed" hidden></div>
+    <div class="fps-bottom-left">
+      <div class="fps-hp-row"><span>HP</span><span id="fpsHpVal">100</span></div>
+      <div class="fps-hp-track"><div id="fpsHpBar"></div></div>
+      <div class="fps-stats-row">
+        <span id="fpsWave">WAVE 1</span>
+        <span>적 <b id="fpsEnemies">0</b></span>
+        <span>처치 <b id="fpsKills">0</b></span>
+        <span>점수 <b id="fpsScore">0</b></span>
+      </div>
+    </div>
+    <div class="fps-bottom-right">
+      <div class="fps-weapon-row">
+        <span id="fpsWeaponName">K2C1</span>
+        <div class="fps-weapon-pills">
+          <button class="fps-wpn-btn" data-weapon="0" aria-pressed="true">1 K2C1</button>
+          <button class="fps-wpn-btn" data-weapon="1" aria-pressed="false">2 K5</button>
+        </div>
+      </div>
+      <div class="fps-ammo-row"><span id="fpsAmmo">30</span><span id="fpsReserve">/ 120</span></div>
+      <div id="fpsReloadTag" hidden>재장전 중… RELOADING</div>
+    </div>
+    <div id="fpsGameOver" hidden>
+      <div class="fps-over-card">
+        <h2>전투 불능</h2>
+        <p>B 키 또는 아래 버튼으로 신도림역 FPS 전투를 다시 시작할 수 있습니다.</p>
+        <button id="fpsRestartBtn" type="button">다시 시작 (B)</button>
+      </div>
+    </div>
   </div>
   <div id="mapModal" hidden role="dialog" aria-modal="true" aria-label="Sindorim Station Floor Plan">
     <div class="map-card">
@@ -263,12 +347,12 @@
         <span lang="ko">계단/에스컬레이터로 직접 걸어 이동하거나 아래 버튼(또는 숫자키 1~6)으로 바로 이동할 수 있습니다.</span>
         <span lang="en">Walk stairs between all levels or jump directly using the floor buttons (keys 1–6).</span>
         <div class="floor-pills">
-          <button class="floor-pill" data-floor="3F">3F (1)</button>
-          <button class="floor-pill" data-floor="2F">2F (2)</button>
-          <button class="floor-pill" data-floor="1F">1F (3)</button>
-          <button class="floor-pill" data-floor="B1">B1 (4)</button>
-          <button class="floor-pill" data-floor="B2">B2 (5)</button>
-          <button class="floor-pill" data-floor="B3">B3 (6)</button>
+          <button class="floor-pill" data-floor="3F">3F (F1)</button>
+          <button class="floor-pill" data-floor="2F">2F (F2)</button>
+          <button class="floor-pill" data-floor="1F">1F (F3)</button>
+          <button class="floor-pill" data-floor="B1">B1 (F4)</button>
+          <button class="floor-pill" data-floor="B2">B2 (F5)</button>
+          <button class="floor-pill" data-floor="B3">B3 (F6)</button>
         </div>
       </div>
     </div>

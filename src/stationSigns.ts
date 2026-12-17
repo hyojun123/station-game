@@ -1,5 +1,7 @@
+import { registerBoxCollider } from './navMesh'
+import { kioskZ } from './stationDrinks'
 import { type Group, type Material } from 'three'
-import { box, rod, slab, paint, label, signFaceDepth } from './parts'
+import { box, rod, slab, paint, label, random, signFaceDepth } from './parts'
 import { group, sheet, txt, rect, disc, roundel, lineBadge, exitTile, arrow, ink, white, navy, line1, line2,
   arrowYellow, gothic, type Page } from './stationArt'
 
@@ -67,6 +69,9 @@ export function nameboard(toGuro: boolean, nextOnRight: boolean) {
     shade.addColorStop(1, '#05091442')
     c.fillStyle = shade
     c.fillRect(0, 0, 1840, 572)
+    const rand=random(140)
+    c.fillStyle='#281e1844'
+    for(let j=0;j<1800;j++)c.fillRect(rand()*1840,572-48*rand()**3,rand()*4,rand()*3)
   }, .9)
   board.userData.finish = 'enamel'
   boards.set(key, board)
@@ -116,7 +121,13 @@ function departure(east: boolean) {
     })
     for (let x = 0; x < 1536; x += 6) rect(c, '#00000077', x, 104, 1.8, 324)
     for (let y = 104; y < 428; y += 6) rect(c, '#00000088', 0, y, 1536, 2)
-  }, 2.1)
+    const glare=c.createLinearGradient(0,0,0,428)
+    glare.addColorStop(0,'#abbcca27')
+    glare.addColorStop(.51,'#669aaa0a')
+    glare.addColorStop(1,'#00000030')
+    c.fillStyle=glare
+    c.fillRect(0,0,1536,428)
+  }, 1.65)
 }
 
 // Green board over the two stairs that descend to the Line 2 concourse.
@@ -157,6 +168,7 @@ function suspend(parent: Group, x: number, z: number, w: number, h: number,
   const roofHeight = (offset: number) => roof + slope*Math.abs(x + offset*Math.cos(yaw)) - g.position.y
   slab(g, casing, 0, 0, 0, w, h, .17, .015)
   for (const dir of [-1, 1]) {
+    box(g,silver,0,dir*(h/2-.011),0,w-.024,.018,.177)
     const offset = dir * w * .35
     const ceiling = roofHeight(offset)
     rod(g, silver, offset, h/2, 0, offset, ceiling, 0, .017)
@@ -256,6 +268,7 @@ function columns(g: Group) {
 const soffit = 4.8
 
 export function installSigns(g: Group) {
+  registerBoxCollider(-.95,.95,0,2.4,kioskZ-1.25,kioskZ+1.25)
   const toYeongdeungpo = nameboard(false, true), toGuro = nameboard(true, true)
   const dial = label(512, 512, c => {
     c.beginPath()

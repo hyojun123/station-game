@@ -15,6 +15,7 @@ import { perfMonitor } from './perf'
 import { lightMaterials, loadProbes } from './materials'
 import { optics } from './optics'
 import { walker } from './walk'
+import { createFpsGame } from './fpsGame'
 import { passingTrain } from './train'
 import { dust } from './dust'
 import { windfall } from './windfall'
@@ -128,17 +129,24 @@ async function boot() {
   document.getElementById('toggleStats')!.onclick=()=>ui.togglePerf()
   ui.syncPerf(showPerf)
   const walk=walker(canvas,camera,ui,avatar)
+  // Build FPS BVH world collision BEFORE releaseUploadedCpuMemory strips static vertex arrays!
+  const fps=createFpsGame(scene,later,camera,()=>walk.position,ui.updateFpsHud)
+  walk.bindFps(fps)
   if(startInFuture){
     transit.travel()
     transit.age.value=1
   }
+  let baseFov=61
+  let lastFov=61
   function layout() {
     const vw=window.visualViewport?.width??innerWidth
     const vh=window.visualViewport?.height??innerHeight
     camera.aspect=vw/vh
-    camera.fov=camera.aspect<1
+    baseFov=camera.aspect<1
       ? T.MathUtils.clamp(68+(1-camera.aspect)*28,67,84)
       : T.MathUtils.clamp(68-(camera.aspect-1)*9,52,67)
+    camera.fov=baseFov*fps.getFovMultiplier()
+    lastFov=camera.fov
     camera.updateProjectionMatrix()
     const auto=Math.min(isMobile?1.35:1.6,devicePixelRatio,Math.sqrt((isMobile?1250000:3500000)/(vw*vh)))
     const scale=(!isMobile && perf.pixelRatio) || auto
@@ -149,13 +157,14 @@ async function boot() {
   // Compile both sets of shaders and allocate the transition targets before
   // the first crossing, while the loading sign still covers the canvas.
   walk.update(0,0)
+  fps.update(0,0,0,walk.firstPerson,startInFuture)
   ui.progress(90)
   await film.prepare(i=>ui.progress(91+2*i))
-  // Keep the skinned model's CPU attributes intact.
+  // Keep skinned avatar and dynamic FPS meshes intact while releasing static station CPU buffers.
   avatar?.root.removeFromParent()
   releaseUploadedCpuMemory(
     renderer,
-    [scene,later],
+    [model,ruins],
     [sky,summer,probes,afterlight,weather.erosion,weather.bank,weather.waves]
   )
   renderer.onDeviceLost=()=>{}
@@ -187,6 +196,13 @@ async function boot() {
       fish(elapsed)
     }
     const speed=walk.update(dt,elapsed)
+    const targetFov=baseFov*fps.getFovMultiplier()
+    if(Math.abs(targetFov-lastFov)>.01){
+      camera.fov=targetFov
+      lastFov=targetFov
+      camera.updateProjectionMatrix()
+    }
+    fps.update(dt,elapsed,speed,walk.firstPerson,transit.age.value>=.5)
     perf.setFuture(transit.age.value>=.5)
     perf.begin(now)
     film.draw(elapsed,speed)

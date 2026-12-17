@@ -47,20 +47,59 @@ class RadianceOnlyEnvironmentNode extends EnvironmentNode {
 const lod0=float(0)
 const matRef=(name:string,type:string):any=>materialReference(name,type)
 
-function stationLightPairTSL(field:T.Data3DTexture, p:any, n:any, needBack:boolean){
+function stationLightPairTSL(field:T.Data3DTexture, p:any, n:any, needBack:boolean, isFuture=false){
   const outdoors=smoothstep(6.4,8,abs(p.x)).add(smoothstep(51,56,abs(p.z)))
     .add(smoothstep(3.9,5,p.y)).add(smoothstep(.3,1.8,p.y.negate())).toVar()
   const ny=n.y.mul(.5).add(.5)
   const skyFront=mix(vec3(.125,.098,.082),vec3(.48,.57,.73),ny)
-  // Underground concourse & Line 2 platforms (B1/B2/B3) use crisp station LED ambient bounce
-  // instead of exterior sky irradiance, keeping underground halls bright and legible.
-  const underground=smoothstep(-1.1,-2.2,p.y)
-  const metroFront=mix(vec3(.24,.26,.28),vec3(.44,.47,.52),ny)
-  const extFront=mix(skyFront,metroFront,underground)
+
+  // Procedural architectural GI for Sindorim's enclosed indoor levels:
+  // - Underground B1 (-4.8..-1.55), B2 (-9.6..-6.0), B3 (-11.8..-9.8)
+  // - Elevated 2F/3F concourse (+5.2..+13.0)
+  const underground=smoothstep(-1.2,-2.1,p.y)
+  const isB2=smoothstep(-5.5,-6.3,p.y)
+  const isB3=smoothstep(-9.75,-10.3,p.y)
+
+  // Repeating fluorescent ceiling light pools (B1 along Z every 3m; B2 along platform centerlines)
+  const b1Phase=abs(fract(p.z.div(3)).sub(.5)).mul(2)
+  const b1Strip=smoothstep(.92,.08,b1Phase)
+  const b2LaneA=exp(p.z.add(.75).mul(p.z.add(.75)).mul(-.16))
+  const b2LaneB=exp(p.z.add(12.6).mul(p.z.add(12.6)).mul(-.18))
+  const b2TunnelDark=smoothstep(43.5,48.5,abs(p.x)).oneMinus()
+  const b2Strip=max(b2LaneA,b2LaneB).mul(b2TunnelDark)
+  const b3Strip=exp(p.x.mul(p.x).mul(-.12))
+  const pool=mix(b1Strip,mix(b2Strip,b3Strip,isB3),isB2)
+
+  // Crevice AO near floor & ceiling seams for realistic architectural grounding
+  const floorHeight=select(isB3.greaterThan(.5),float(-11.8),select(isB2.greaterThan(.5),float(-9.6),float(-4.8)))
+  const ceilHeight=select(isB3.greaterThan(.5),float(-9.85),select(isB2.greaterThan(.5),float(-6.0),float(-1.55)))
+  const floorAO=smoothstep(.0,.42,abs(p.y.sub(floorHeight))).mul(.24).add(.76)
+  const ceilAO=smoothstep(.0,.35,abs(ceilHeight.sub(p.y))).mul(.2).add(.8)
+  const ao=min(floorAO,ceilAO)
+
+  // Strong directional contrast: bright top-down LED bounce on floors, softer side bounce on walls,
+  // warm granite bounce on ceiling undersides (kills the flat plastic look!)
+  const upMask=smoothstep(-.15,.85,n.y)
+  const downMask=smoothstep(.15,-.85,n.y)
+  const ledFloor=vec3(.56,.58,.60).mul(float(.62).add(pool.mul(.58)))
+  const ledWall=vec3(.24,.26,.29).mul(float(.72).add(pool.mul(.44)))
+  const ledCeil=vec3(.19,.18,.17).mul(float(.75).add(pool.mul(.35)))
+  const metroBase=mix(mix(ledWall,ledFloor,upMask),ledCeil,downMask).mul(ao)
+  const metroFront=isFuture?metroBase.mul(vec3(.26,.34,.31)):metroBase
+
+  // 2F/3F warm sunset concourse interior bounce (prevents dark flat grey ceilings)
+  const upperIndoor=smoothstep(4.9,5.5,p.y).mul(smoothstep(13.5,12.5,p.y))
+    .mul(smoothstep(18.5,16.5,abs(p.x))).mul(smoothstep(14.5,12.5,abs(p.z.add(5))))
+  const upperFloor=vec3(.52,.44,.35)
+  const upperWall=vec3(.34,.31,.29)
+  const upperCeil=vec3(.36,.28,.22)
+  const upperTint=mix(mix(upperWall,upperFloor,upMask),upperCeil,downMask)
+  const aboveFront=mix(skyFront,isFuture?upperTint.mul(vec3(.7,.8,.75)):upperTint,upperIndoor.mul(.68))
+
+  const extFront=mix(aboveFront,metroFront,underground)
   const front=extFront.toVar()
   const skyBack=needBack?mix(vec3(.125,.098,.082),vec3(.48,.57,.73),ny.oneMinus()):null
-  const metroBack=needBack?mix(vec3(.24,.26,.28),vec3(.44,.47,.52),ny.oneMinus()):null
-  const extBack=needBack?mix(skyBack!,metroBack!,underground):null
+  const extBack=needBack?mix(skyBack!,metroFront.mul(.75),underground):null
   const back=needBack?extBack!.toVar():null
   If(outdoors.lessThan(1),()=>{
     const gridMin=vec3(origin.x,origin.y,origin.z)
@@ -155,8 +194,10 @@ class StationLightingModel extends PhysicalLightingModel {
       )
     }
     const avatarLight=avatarVisibility(positionWorld)
-    reflectedLight.directDiffuse.mulAssign(avatarLight)
-    reflectedLight.directSpecular.mulAssign(avatarLight)
+    // Prevent exterior sun from leaking into underground B1/B2/B3 levels.
+    const aboveGround=smoothstep(-2.4,-.9,positionWorld.y)
+    reflectedLight.directDiffuse.mulAssign(avatarLight.mul(aboveGround))
+    reflectedLight.directSpecular.mulAssign(avatarLight.mul(aboveGround))
     if(!this.opts.moving && !this.opts.weather){
       // The fixed shadow map excludes the moving train. Intersect the key light
       // against the occupied span to shade the track and far platform as it passes.
@@ -174,7 +215,7 @@ class StationLightingModel extends PhysicalLightingModel {
 
   indirectSpecular(builder:any){
     const {field,weather}=this.opts
-    const {front:ibl,back:backside}=stationLightPairTSL(field,positionWorld,normalWorld,!!this.leafOpt)
+    const {front:ibl,back:backside}=stationLightPairTSL(field,positionWorld,normalWorld,!!this.leafOpt,!!weather)
     builder.context.iblIrradiance.assign(weather?ibl.mul(1.28):ibl)
     super.indirectSpecular(builder)
     if(this.leafOpt && backside){

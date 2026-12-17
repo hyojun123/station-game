@@ -21,7 +21,8 @@ export function afterSindorim(raw:T.Group):void{
       const cracks=new T.Group()
       cracks.position.copy(p.position)
       cracks.quaternion.copy(p.quaternion)
-      floor.add(cracks)
+      // Escalator panels inherit the local flight transform.
+      p.parent?.add(cracks)
       if(p.scale.z>p.scale.x)cracks.rotateY(Math.PI/2)
       const w=Math.max(p.scale.x,p.scale.z),h=p.scale.y
       const z=Math.min(p.scale.x,p.scale.z)*.5+.005

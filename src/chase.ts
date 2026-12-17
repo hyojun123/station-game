@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { obstacles } from './parts'
+import { getBoxColliders } from './navMesh'
 
 const {clamp,damp,lerp,smoothstep}=T.MathUtils
 
@@ -38,6 +39,13 @@ export function chaseCamera(canvas:HTMLCanvasElement,camera:T.PerspectiveCamera)
     if(dir.y>0)limit=Math.min(limit,(ceilingY-pivot.y)/dir.y)
     if(dir.y<0)limit=Math.min(limit,(floorY-pivot.y)/dir.y)
     const onLine1=Math.abs(baseY)<1.2
+    const box=new T.Box3()
+    for(const c of getBoxColliders()){
+      if(pivot.y>c.maxY+.6 || pivot.y<c.minY-.6)continue
+      box.min.set(c.minX-.08,c.minY-.08,c.minZ-.08)
+      box.max.set(c.maxX+.08,c.maxY+.08,c.maxZ+.08)
+      if(ray.intersectBox(box,hit))limit=Math.min(limit,hit.distanceTo(pivot))
+    }
     if(onLine1){
       if(dir.x)limit=Math.min(limit,(Math.sign(dir.x)*4.22-pivot.x)/dir.x)
       for(const wall of walls){

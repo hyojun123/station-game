@@ -4,22 +4,24 @@ import { waterMargin, splash } from './waterline'
 import { transit, tremor, reveal, collapse } from './transit'
 import type { stationUI } from './ui'
 import type { createAvatar } from './avatar'
+import type { createFpsGame } from './fpsGame'
 import { chaseCamera } from './chase'
 import { StepCycle, paceScale, runSpeed, walkSpeed } from './steps'
-import { constrainNav, floorPresets, type FloorId } from './navMesh'
+import { constrainNav, moveNav, floorPresets, type FloorId } from './navMesh'
 
 const {damp,clamp}=T.MathUtils
 const start=floorPresets['1F']
 const isMovementKey=(code:string)=>/^Key[WASD]$/.test(code)
 const isRunKey=(code:string)=>code==='ShiftLeft'||code==='ShiftRight'
 const floorKeys:Record<string,FloorId>={
-  Digit1:'3F',Digit2:'2F',Digit3:'1F',Digit4:'B1',Digit5:'B2',Digit6:'B3'
+  F1:'3F',F2:'2F',F3:'1F',F4:'B1',F5:'B2',F6:'B3'
 }
 
 export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:ReturnType<typeof stationUI>,avatar?:ReturnType<typeof createAvatar>) {
   const chase=chaseCamera(canvas,camera)
   const cam=avatar?.cam
   const player=avatar?.root??new T.Object3D()
+  let fps:ReturnType<typeof createFpsGame>|undefined
   const pos=new T.Vector3(start.x,start.y,start.z)
   let currentFloor:FloorId='1F'
   let heldYaw:number|undefined
@@ -68,8 +70,10 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   }
   function move(dx:number,dy:number) {
     if(transit.seconds>=0 && (dx||dy))manual=true
-    aim-=clamp(dx,-350,350)*.00192
-    tilt=clamp(tilt-clamp(dy,-350,350)*.00192,-1.08,.55)
+    const adsScale=fps?fps.getFovMultiplier():1
+    aim-=clamp(dx,-350,350)*.00192*adsScale
+    tilt=clamp(tilt-clamp(dy,-350,350)*.00192*adsScale,-1.08,.55)
+    if(chase.firstPerson)fps?.addLookDelta(dx,dy)
   }
   const locked=()=>document.pointerLockElement===canvas
   function begin(){
@@ -88,6 +92,8 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     keys.clear()
     heldYaw=undefined
     velocity.set(0,0)
+    fps?.setFiring(false)
+    fps?.setAds(false)
   }
   function goToFloor(floor:FloorId){
     const p=floorPresets[floor]
@@ -120,6 +126,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     transit.restart()
     ui.resetCrossing()
     ui.setFloor(currentFloor)
+    fps?.restartCombat()
     begin()
     clear()
   }
@@ -152,9 +159,17 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   })
   window.addEventListener('blur',()=>{clear();audio.pause()})
   window.addEventListener('focus',()=>{if(transit.running)audio.start()})
+  canvas.addEventListener('contextmenu',e=>e.preventDefault())
   canvas.addEventListener('pointerdown',event=>{
     if(!document.body.classList.contains('ready'))return
     if(ui.isMapOpen()){ui.closeMap();return}
+    if(event.button===2){
+      if(chase.firstPerson){
+        event.preventDefault()
+        fps?.setAds(true)
+      }
+      return
+    }
     if(chase.streaming || event.pointerType==='touch'){
       if(chase.streaming){
         if(event.pointerType!=='mouse'||event.button!==0)return
@@ -172,7 +187,9 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     dragging=true
     begin()
     canvas.focus()
-    if(!locked()) {
+    if(locked() && chase.firstPerson){
+      fps?.setFiring(true)
+    }else if(!locked()) {
       try {void canvas.requestPointerLock?.()?.catch(()=>{})} catch { /* drag */ }
     }
   })
@@ -215,7 +232,10 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     stick.addEventListener('pointercancel',endStick)
   }
 
-  window.addEventListener('pointerup',()=>{dragging=false})
+  window.addEventListener('pointerup',e=>{
+    if(e.button===0){dragging=false;fps?.setFiring(false)}
+    if(e.button===2){fps?.setAds(false)}
+  })
   window.addEventListener('mousemove',e=>{
     if(!chase.streaming && (locked()||dragging))move(e.movementX,e.movementY)
   })
@@ -234,6 +254,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   btnMute?.addEventListener('click',()=>{
     begin()
     const muted=audio.toggle()
+    fps?.setMuted(muted)
     btnMute.setAttribute('aria-pressed',String(muted))
   })
   btnRestart?.addEventListener('click',restart)
@@ -250,19 +271,27 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
       return
     }
     if(floorKeys[e.code]){
+      e.preventDefault()
       goToFloor(floorKeys[e.code])
       return
     }
+    if(chase.firstPerson){
+      if(e.code==='Digit1'){fps?.switchWeapon(0);return}
+      if(e.code==='Digit2'){fps?.switchWeapon(1);return}
+      if(e.code==='KeyQ'){fps?.switchWeapon();return}
+      if(e.code==='KeyB'){fps?.toggleCombat();return}
+      if(e.code==='KeyR'){fps?.reload();return}
+    }
     if(e.code==='KeyF'){ui.toggleReflections();return}
     if(e.code==='KeyH'){document.body.classList.toggle('help'); return}
-    if(e.code==='KeyM'){const muted=audio.toggle();btnMute?.setAttribute('aria-pressed',String(muted));return}
+    if(e.code==='KeyM'){const muted=audio.toggle();fps?.setMuted(muted);btnMute?.setAttribute('aria-pressed',String(muted));return}
     if(e.code==='KeyP'){ui.togglePerf();return}
     if(e.code==='KeyT'){e.preventDefault();cross();return}
     if(e.code==='Escape'){clear();help(true);return}
     if(e.code==='KeyV'){nextMode();return}
     const {streaming}=chase
     if(streaming && e.code==='KeyN'){cam?.recenter();return}
-    if(!streaming && e.code==='KeyR'){restart();return}
+    if(!streaming && e.code==='Backquote'){restart();return}
     const lookOrCrouch=!streaming && /^(KeyC|Arrow(Up|Down|Left|Right))$/.test(e.code)
     if(!isMovementKey(e.code) && !isRunKey(e.code) && !lookOrCrouch)return
     e.preventDefault()
@@ -323,10 +352,8 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     }
     velocity.lerp(target,1-Math.exp(-dt*(target.lengthSq()?10+2*brake:14)))
     last.copy(pos)
-    pos.x+=velocity.x*dt
-    pos.z+=velocity.y*dt
     if(velocity.lengthSq()>0){
-      const nextFloor=constrainNav(pos)
+      const nextFloor=moveNav(pos,velocity.x*dt,velocity.y*dt)
       if(nextFloor!==currentFloor){
         currentFloor=nextFloor
         ui.setFloor(currentFloor)
@@ -352,6 +379,11 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     player.rotation.y=facing+Math.PI
     const motion=weight+.39*steps.run
     const opacity=chase.update(dt,t,player,yaw,pitch,crouch,motion,steps.cycle,strafe,yaw-aim)
+    if(chase.firstPerson && fps){
+      const rec=fps.getRecoilOffset()
+      camera.rotation.x+=rec.pitch
+      camera.rotation.y+=rec.yaw
+    }
     audio.position(pos.x,pos.z,chase.viewYaw)
     const blend=chase.blend
     if(avatar){
@@ -373,6 +405,16 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   return {
     update,
     goToFloor,
+    bindFps(game:ReturnType<typeof createFpsGame>){
+      fps=game
+      ui.bindFpsActions(
+        ()=>game.toggleCombat(),
+        ()=>game.restartCombat(),
+        (i:0|1)=>game.switchWeapon(i)
+      )
+    },
+    get position(){return pos},
+    get firstPerson(){return chase.firstPerson},
     get z(){return pos.z},
     get y(){return pos.y},
     get floor(){return currentFloor},
