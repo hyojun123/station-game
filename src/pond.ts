@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from './parts'
 import { trackLevel, waterMargin } from './waterline'
+import { stairMargin } from './interiors'
 
 const {sin,cos,abs,PI}=Math
 
@@ -109,7 +110,7 @@ export function pondPlants(root:T.Group){
   for(let i=0;i<1430;i++){
     const x=range(-4.17,4.17),z=range(-53,53)
     const margin=waterMargin(x,z)
-    if(margin>.014 || margin<-.41)continue
+    if(margin>.014 || margin<-.41 || stairMargin(x,z)<.2)continue
     const scale=range(.47,1.32)
     for(let j=0;j<7;j++){
       const u=x+range(-.16,.16),v=z+range(-.23,.23)

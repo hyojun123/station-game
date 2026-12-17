@@ -11,7 +11,13 @@ export function afterSindorim(raw:T.Group):void{
     if(!floor)continue
     const panes:T.Mesh[]=[]
     floor.traverse(o=>{
-      if(o.name==='station-board' && o.rotation.x===0 && rand()<.46)o.rotation.z=(rand()-.5)*.38
+      if(o.name==='station-board' && o.rotation.x===0 && rand()<.46){
+        // A dropped hanger tilts the board, but never far enough to drive
+        // its raised end through the ceiling it hangs from.
+        const face=o.children.find(c=>c instanceof T.Mesh && c.geometry instanceof T.PlaneGeometry) as T.Mesh<T.PlaneGeometry>|undefined
+        const reach=.56/(face?.geometry.parameters.width??6)
+        o.rotation.z=T.MathUtils.clamp((rand()-.5)*.38,-reach,reach)
+      }
       if(!(o instanceof T.Mesh))return
       if(o.name==='station-rail')o.material=rust
       if(o.name==='station-pane' && rand()<.44)panes.push(o)

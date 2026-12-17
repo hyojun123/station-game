@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, paint, random, rod } from './parts'
+import { stairMargin } from './interiors'
 
 export function detritus(root:T.Group) {
   const rand=random(2416)
@@ -19,7 +20,7 @@ export function detritus(root:T.Group) {
   })
   for(let j=0;j<315;j++){
     const x=sample(-4.02,4.02),z=sample(-53,53)
-    if(Math.abs(x)<1.6&&z> -21&&z< -11)continue
+    if(stairMargin(x,z)<.35)continue
     const stack=Math.abs(x)>3||Math.abs(x)<.62
     const scale=stack?sample(.12,.34):sample(.034,.12)
     for(let i=0;i<13;i++){

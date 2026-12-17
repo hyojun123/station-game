@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { abs as tslAbs, float, renderGroup, select, texture, uniform, vec2 } from 'three/tsl'
 import { yieldPage } from './startup'
+import { stairMargin } from './interiors'
 
 // The platform datum is the top of the paving. Surface runoff is separated
 // from the flooded right of way by the concrete curb.
@@ -53,7 +54,8 @@ export function waterMargin(x:number,z:number){
   }
   if(abs(shore)<.56)shore+=.123*sin(z*4.34+x*3.2)+.081*cos(x*11.53-z*6.48)+
     .046*sin(z*13.7+sin(x*17.9)*2.6)+.033*cos(x*29.4+z*24.6)
-  return min(shore,3.98-abs(x),53.57-abs(z),max(abs(x)-1.19,z+11.81,-19.93-z))
+  // No standing water across the stair wells or the foot of the escalator.
+  return min(shore,3.98-abs(x),53.57-abs(z),stairMargin(x,z))
 }
 
 export async function bankTexture(){

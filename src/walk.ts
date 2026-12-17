@@ -164,10 +164,9 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     if(!document.body.classList.contains('ready'))return
     if(ui.isMapOpen()){ui.closeMap();return}
     if(event.button===2){
-      if(chase.firstPerson){
-        event.preventDefault()
-        fps?.setAds(true)
-      }
+      // Not cancelled: that would also withhold the mouse events the chord
+      // handler below relies on while this button is held.
+      if(chase.firstPerson)fps?.setAds(true)
       return
     }
     if(chase.streaming || event.pointerType==='touch'){
@@ -236,6 +235,26 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     if(e.button===0){dragging=false;fps?.setFiring(false)}
     if(e.button===2){fps?.setAds(false)}
   })
+  // Only the first button of a chord raises pointerdown and only the last
+  // raises pointerup. A trigger pulled while aiming (or a sight raised while
+  // firing) arrives as a pointermove naming the changed button, so read those
+  // too, with the plain mouse events as a fallback.
+  function chord(button:number,buttons:number){
+    if(!chase.firstPerson||chase.streaming)return
+    if(button===0){
+      const down=(buttons&1)!==0
+      if(!down)dragging=false
+      fps?.setFiring(down&&locked())
+    }
+    if(button===2)fps?.setAds((buttons&2)!==0)
+  }
+  window.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse'&&e.button>=0)chord(e.button,e.buttons)
+  })
+  window.addEventListener('mousedown',e=>{
+    if(e.target===canvas&&document.body.classList.contains('ready')&&!ui.isMapOpen())chord(e.button,e.buttons)
+  })
+  window.addEventListener('mouseup',e=>chord(e.button,e.buttons))
   window.addEventListener('mousemove',e=>{
     if(!chase.streaming && (locked()||dragging))move(e.movementX,e.movementY)
   })

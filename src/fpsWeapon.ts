@@ -386,6 +386,16 @@ function rifleFromGlb(source: T.Object3D, mats: Mats): Model {
       mesh.material = mats.reticleDot
       shrink(mesh, 0.3)
     }
+    if (mesh.name === 'optic_front_cap') {
+      // The file closes the front of the hood with a solid block that reaches
+      // above the sight line, so aiming showed only its back. Keep it as a
+      // low lip under the window.
+      mesh.geometry.computeBoundingBox()
+      const { min, max } = mesh.geometry.boundingBox!
+      const factor = 0.004 / (max.y - min.y)
+      mesh.scale.y *= factor
+      mesh.position.y += min.y * (1 - factor)
+    }
     if (/^(charging_handle|bolt_knob)/.test(mesh.name)) action.add(mesh)
     else if (/^mag_/.test(mesh.name)) {
       mesh.position.sub(pivot)
@@ -409,7 +419,9 @@ function rifleFromGlb(source: T.Object3D, mats: Mats): Model {
   return {
     kind: 'rifle', group: g,
     hip: { pos: new T.Vector3(0.084, -0.125, -0.17), rot: new T.Euler(0.012, 0.045, 0) },
-    ads: { pos: new T.Vector3(0, -sightY, -0.15), rot: new T.Euler(0, 0, 0) },
+    // Held far enough forward that the hood frames the target instead of
+    // filling the middle of the view.
+    ads: { pos: new T.Vector3(0, -sightY, -0.21), rot: new T.Euler(0, 0, 0) },
     action, actionTravel: 0.055,
     mag, magRest: pivot.clone(), magRot: 0,
     supportHand, supportRest: supportHand.position.clone(),

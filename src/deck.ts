@@ -165,11 +165,22 @@ function stairwell(root:T.Group,mouth:number,dir:number) {
     box(root,caution,0,y+.004,lip,2*wellHalf-.02,.01,.045)
     for(const offset of [.045,.062,.079])
       box(root,black,0,y+.007,lip-dir*offset,2*wellHalf-.02,.004,.007)
-    for(const s of [-1,1]) {
-      // Stringer and solid balustrade follow the pitch below platform level.
-      const top=Math.min(-.02,y+1.02), bottom=y-.56
-      box(root,stringer,s*(wellHalf+.04),(top+bottom)/2,z,.1,top-bottom,going+.002)
-    }
+  }
+  // Stringer and solid balustrade follow the pitch below platform level as
+  // one raked panel a side. Thirty separate posts, one per step, left the top
+  // edge and the soffit as a row of teeth.
+  const rail=.95, soffit=.72
+  const level=(rail+.02)*wellRun/drop, foot=(drop-soffit)*wellRun/drop
+  const panel=new T.Shape()
+    .moveTo(0,-.02).lineTo(level,-.02).lineTo(wellRun,rail-drop)
+    .lineTo(wellRun,-drop).lineTo(foot,-drop).lineTo(0,-soffit).closePath()
+  const raked=new T.ExtrudeGeometry(panel,{depth:.1,bevelEnabled:false})
+  for(const s of [-1,1]) {
+    // The profile runs along the descent; its thickness lies across the well.
+    const side=new T.Mesh(raked,stringer)
+    side.rotation.y=-dir*Math.PI/2
+    side.position.set(s*(wellHalf+.04)+dir*.05,0,mouth)
+    root.add(side)
   }
   for(const s of [-1,1]) {
     const x=s*(wellHalf+.03)

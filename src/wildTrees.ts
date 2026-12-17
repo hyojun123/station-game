@@ -3,6 +3,7 @@ import {
   MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector3,
 } from 'three'
 import { random } from './parts'
+import { keepClear, rootLevel } from './interiors'
 
 type Rng = () => number
 type Context = CanvasRenderingContext2D
@@ -215,6 +216,8 @@ export function woodland(group: Group) {
   const range = (a: number, b: number) => a + rand() * (b - a)
 
   function limb(points: Vector3[], base: number, tip: number, sides: number) {
+    // Nothing grows through the underground halls or the stair openings.
+    if (points.some(p => keepClear(p.x, p.y, p.z))) return
     group.add(new Mesh(wood(points, base, tip, sides), barkMaterial))
   }
 
@@ -243,7 +246,7 @@ export function woodland(group: Group) {
       m.rotateY(range(-1.6, 1.6))
       m.position.copy(p)
       m.scale.set(width * range(.73, 1.31), width, width)
-      if (!reachesPlatform(m)) group.add(m)
+      if (!keepClear(p.x, p.y, p.z, .35) && !reachesPlatform(m)) group.add(m)
     }
   }
 
@@ -254,8 +257,10 @@ export function woodland(group: Group) {
       for (let step = 1; step <= 4; step++) {
         const r = step * .51 * scale
         const ang = a + rand() * .29
-        points.push(new Vector3(origin.x + r * Math.cos(ang),
-          origin.y + (.76 / step - step * .069) * scale, origin.z + r * Math.sin(ang)))
+        const px = origin.x + r * Math.cos(ang), pz = origin.z + r * Math.sin(ang)
+        // Roots spread over the slab of the hall below instead of through it.
+        points.push(new Vector3(px,
+          rootLevel(px, origin.y + (.76 / step - step * .069) * scale, pz, 0) + .02, pz))
       }
       limb(points, .185 * scale, .01, 7)
     }
@@ -281,8 +286,10 @@ export function woodland(group: Group) {
   // A trunk bends toward the vacant track and splits where the messenger
   // wires pass through the fork. Fine lower branches frame the solar gap.
   function trackTree(x: number, z: number, scale: number, dir: number) {
+    // Stand on the track bed, or on the hall roof where one lies beneath it.
+    const base = rootLevel(x, -1.52 - .12 * scale, z) + .12 * scale
     const pt = (dx: number, h: number, dz: number): Point =>
-      [x + dx * scale, -1.52 + h * scale, z + dz * scale * dir]
+      [x + dx * scale, base + h * scale, z + dz * scale * dir]
     const stem = [
       pt(0, -.12, 0), pt(.05, .19, .05), pt(.16, .78, .06), pt(-.03, 1.49, -.16),
       pt(-.49, 2.6, -.81), pt(-.61, 3.44, -1.24), pt(-.43, 4.22, -1.53),
@@ -315,6 +322,14 @@ export function woodland(group: Group) {
   }
 
   function tree(x: number, y: number, z: number, height: number, sparse = false) {
+    // A tree over an underground hall roots on its roof and keeps its crown
+    // where it was, instead of rising from the street through the concourse.
+    const ground = rootLevel(x, y, z)
+    if (ground > y) {
+      height -= (ground - y) / .86
+      y = ground
+      if (height < 1.2) return
+    }
     const stem: Vector3[] = []
     const slope = range(-.133, .133), wave = rand() * tau
     const radius = height * range(.017, .041)

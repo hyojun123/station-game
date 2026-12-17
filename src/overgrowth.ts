@@ -3,6 +3,9 @@ import { random, rod } from './parts'
 import { foliageMaterial } from './leafAtlas'
 import { detritus } from './rubble'
 import { trackLevel, waterMargin } from './waterline'
+import { keepClear } from './interiors'
+import { columnRows } from './stationSigns'
+import { stairWells } from './deck'
 import { yieldPage } from './startup'
 
 const V=T.Vector3
@@ -25,6 +28,9 @@ function leaves(root:T.Group,rng:()=>number){
     if(straw)colour.setHex(0xe8c784)
     else colour.copy(palette[Math.floor(tint*palette.length)%palette.length])
     colour.multiplyScalar(.59+rng()*.72)
+    // Leave the halls, the stair wells and the escalator free of growth.
+    if(keepClear(at.x,at.y+.03,at.z)||
+      keepClear(at.x+dir.x*length,at.y+dir.y*length-length*bend,at.z+dir.z*length))return
     const segments=type===3?1:2
     for(let i=0;i<=segments;i++){
       const t=i/segments
@@ -60,6 +66,9 @@ export async function reclaim(root:T.Group){
   const {blade,finish}=leaves(root,rng)
   const stem=new T.MeshStandardMaterial({color:0x494125,roughness:.95})
   stem.userData.organic=true
+  const twig=(x1:number,y1:number,z1:number,x2:number,y2:number,z2:number,radius:number,sides:number)=>{
+    if(!keepClear(x1,y1,z1)&&!keepClear(x2,y2,z2))rod(root,stem,x1,y1,z1,x2,y2,z2,radius,sides)
+  }
   const leaf=(at:T.Vector3,s:number,theta:number,c:number)=>{
     const h=s*range(.72,1.38)
     blade(at,0,theta,h,h*range(.79,1.04),range(-1.1,.12),.27,c,range(-.86,.86))
@@ -72,7 +81,7 @@ export async function reclaim(root:T.Group){
       const t=j/n
       const next=new V(x+lean*len*t+spread*sin(t*8+phase),y-len*t,z+spread*cos(t*9+phase))
       if(j%3===0||j===n){
-        rod(root,stem,at.x,at.y,at.z,next.x,next.y,next.z,.0045*(1.18-t*.81),4)
+        twig(at.x,at.y,at.z,next.x,next.y,next.z,.0045*(1.18-t*.81),4)
         at=next
       }
       if(rng()<.08)continue
@@ -177,8 +186,7 @@ export async function reclaim(root:T.Group){
   }
   // Column-climbing stems and roots erupting from the joints of the paving.
   await yieldPage()
-  for(let z=-48;z<=48;z+=8){
-    if(z===-16)continue
+  for(const z of columnRows){
     for(let j=0;j<6;j++){
       const phase=rng()*tau
       let at=new V(0,0,z)
@@ -186,7 +194,7 @@ export async function reclaim(root:T.Group){
         const t=k/50,theta=phase+t*5.2+.3*sin(10*t+j)
         const r=.242+.074*sin(t*17+j)**2
         const next=new V(r*cos(theta),t*3.55,z+r*sin(theta))
-        rod(root,stem,at.x,at.y,at.z,next.x,next.y,next.z,.012*(1.7-t),5)
+        twig(at.x,at.y,at.z,next.x,next.y,next.z,.012*(1.7-t),5)
         if(rng()<.87)leaf(next,range(.07,.186),theta+range(-1.25,1.25),j*.2+.35*rng())
         at=next
       }
@@ -196,7 +204,7 @@ export async function reclaim(root:T.Group){
       for(let k=1;k<=15;k++){
         const t=k/15,ang=theta+.12*sin(k*.85)
         const next=new V((.21+len*t)*cos(ang),.012+.06*(1-t)**4,z+(.21+len*t)*sin(ang))
-        rod(root,stem,at.x,at.y,at.z,next.x,next.y,next.z,.036*(1-t)+.005,6)
+        twig(at.x,at.y,at.z,next.x,next.y,next.z,.036*(1-t)+.005,6)
         if(rng()<.58)spray(next.x,0,next.z,range(.12,.32))
         at=next
       }
@@ -206,10 +214,17 @@ export async function reclaim(root:T.Group){
   curtain(.48,1.86,4.33,1.44,1.86,12)
   curtain(-.49,1.85,-28.45,.69,1.7,8)
   curtain(.05,3.09,6.53,.26,1.1,6)
-  for(const z of [-19.8,-12.18,-11.96]){
-    for(let j=0;j<19;j++)strand(range(-1.05,1.05),1.06,z,range(.9,2.64))
+  // Ivy spills over the guard rails of both stair wells, on the platform
+  // side only, and gathers along the foot of each guard.
+  for(const {mouth,dir} of stairWells){
+    for(const side of [-1,1]){
+      for(let j=0;j<26;j++){
+        strand(side*range(1.56,1.62),range(.98,1.12),mouth+dir*range(.3,10),range(.3,.95),range(.07,.13),.035)
+      }
+      for(let j=0;j<30;j++)spray(side*range(1.6,1.78),0,mouth+dir*range(0,10.1),range(.1,.42))
+    }
+    for(let j=0;j<12;j++)strand(range(-1.4,1.4),range(.98,1.12),mouth+dir*range(10.24,10.3),range(.3,.95),range(.07,.13),.035)
   }
-  for(let i=0;i<70;i++)spray(range(-.9,.9),trackLevel-.08,range(-19.4,-13),range(.21,.77))
   // Seed banks run along the far platform curb, with smaller tufts around
   // their edges. Leave some stretches of old paving completely exposed.
   for(let i=0;i<92;i++){
